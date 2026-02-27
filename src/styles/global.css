@@ -1,0 +1,123 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope", "Avenir Next", "Segoe UI", sans-serif;
+  --font-serif: "Cormorant Garamond", "Times New Roman", serif;
+
+  --color-paper: #ffffff;
+  --color-sand: #e5e7eb;
+  --color-ink: #111111;
+  --color-mist: #6b7280;
+  --color-forest: #111111;
+}
+
+@layer base {
+  html {
+    @apply scroll-smooth bg-paper text-ink;
+  }
+
+  body {
+    @apply min-h-screen bg-white antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif;
+    letter-spacing: 0.01em;
+  }
+
+  ::selection {
+    background: rgb(17 17 17 / 0.2);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes beam-drift {
+  from {
+    transform: translateY(-14%);
+    opacity: 0;
+  }
+
+  20%,
+  80% {
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(14%);
+    opacity: 0;
+  }
+}
+
+@keyframes text-generate {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+.reveal {
+  animation: reveal 0.8s ease both;
+}
+
+.reveal-delay {
+  animation: reveal 1s ease both;
+}
+
+.stagger-in {
+  animation: reveal 0.8s ease both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
+.text-generate span {
+  display: inline-block;
+  opacity: 0;
+  animation: text-generate 0.6s ease forwards;
+  animation-delay: calc(var(--char-index) * 0.05s);
+}
+
+.aceternity-beams {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: radial-gradient(circle at center, black 40%, transparent 90%);
+}
+
+.aceternity-beam {
+  position: absolute;
+  left: var(--beam-x);
+  top: -20%;
+  height: 140%;
+  width: 1px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgb(17 17 17 / 0.28) 25%,
+    rgb(17 17 17 / 0.38) 50%,
+    transparent 100%
+  );
+  animation: beam-drift var(--beam-duration) linear infinite;
+  animation-delay: var(--beam-delay);
+}

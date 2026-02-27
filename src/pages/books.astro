@@ -1,0 +1,70 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+
+import { buttonVariants } from '../components/ui/button';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { siteConfig } from '../config/site';
+import { cloudinarySrcSet, cloudinaryUrl, isCloudinaryEnabled } from '../lib/cloudinary';
+
+const books = (await getCollection('books')).sort((a, b) => a.data.order - b.data.order);
+const cloudinaryEnabled = isCloudinaryEnabled();
+---
+
+<SiteLayout
+  title={`${siteConfig.name} | Photobooks`}
+  description="Published and upcoming photobook projects."
+>
+  <section class="mt-14 space-y-5">
+    <p class="text-xs uppercase tracking-[0.3em] text-mist">Books</p>
+    <h1 class="text-5xl sm:text-6xl">Photobooks</h1>
+  </section>
+
+  <section class="mt-12 grid gap-8 md:grid-cols-2">
+    {books.map((book, index) => (
+      <article
+        class="stagger-in rounded-3xl border border-ink/10 bg-paper/60 p-5 backdrop-blur-sm transition duration-500 hover:-translate-y-1"
+        style={`--stagger-delay: ${index * 120}ms;`}
+      >
+        {book.data.coverCloudinaryPublicId && cloudinaryEnabled ? (
+          <img
+            src={cloudinaryUrl(book.data.coverCloudinaryPublicId, 1200)}
+            srcset={cloudinarySrcSet(book.data.coverCloudinaryPublicId, [560, 900, 1200])}
+            sizes="(min-width: 768px) 44vw, 100vw"
+            alt={`${book.data.title} cover`}
+            loading="lazy"
+            decoding="async"
+            class="aspect-[3/4] w-full rounded-2xl border border-ink/10 object-cover transition duration-700 hover:scale-[1.01]"
+          />
+        ) : (
+          book.data.cover && (
+          <Image
+            src={book.data.cover}
+            alt={`${book.data.title} cover`}
+            width={1200}
+            height={1600}
+            format="webp"
+            quality={92}
+            class="aspect-[3/4] w-full rounded-2xl border border-ink/10 object-cover transition duration-700 hover:scale-[1.01]"
+          />
+          )
+        )}
+
+        <div class="mt-5 space-y-3">
+          <p class="text-xs uppercase tracking-[0.2em] text-mist">
+            {book.data.status === 'published' ? 'Published' : 'Incoming'} • {book.data.year}
+          </p>
+          <h2 class="text-4xl">{book.data.title}</h2>
+
+          {book.data.link ? (
+            <a href={book.data.link} class={buttonVariants({ variant: 'default' })}>
+              View book
+            </a>
+          ) : (
+            <span class={buttonVariants({ variant: 'outline' })}>Details coming soon</span>
+          )}
+        </div>
+      </article>
+    ))}
+  </section>
+</SiteLayout>

@@ -1,0 +1,111 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+
+import BackgroundBeams from '../components/ui/background-beams';
+import Spotlight from '../components/ui/spotlight';
+import TextGenerateEffect from '../components/ui/text-generate-effect';
+import { buttonVariants } from '../components/ui/button';
+import { siteConfig } from '../config/site';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { cloudinarySrcSet, cloudinaryUrl, isCloudinaryEnabled } from '../lib/cloudinary';
+
+const photos = (await getCollection('photos')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+const featuredSource = photos.filter((photo) => photo.data.featured);
+const featured = (featuredSource.length > 0 ? featuredSource : photos).slice(0, 3);
+
+const books = (await getCollection('books')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+const published = books.find((book) => book.data.status === 'published');
+const upcoming = books.find((book) => book.data.status === 'upcoming');
+const cloudinaryEnabled = isCloudinaryEnabled();
+---
+
+<SiteLayout title={`${siteConfig.name} | Portfolio`}>
+  <section class="reveal relative mt-12 overflow-hidden rounded-3xl border border-ink/10 p-6 md:p-8">
+    <Spotlight client:load />
+    <BackgroundBeams />
+    <div class="relative z-10 grid gap-10 md:grid-cols-[1.2fr_1fr] md:items-end">
+      <div class="space-y-6">
+      <p class="text-xs uppercase tracking-[0.28em] text-mist">Portfolio</p>
+      <TextGenerateEffect words="Diego Acuña" className="max-w-3xl text-5xl leading-none sm:text-7xl" />
+      <div class="flex flex-wrap gap-3">
+        <a class={buttonVariants({ size: 'lg' })} href="/gallery">Gallery</a>
+        <a
+          class={buttonVariants({ variant: 'outline', size: 'lg' })}
+          href={siteConfig.instagramUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Instagram
+        </a>
+      </div>
+      </div>
+
+      <div class="reveal-delay rounded-3xl border border-ink/10 bg-paper/75 p-6 backdrop-blur-sm">
+        <p class="text-xs uppercase tracking-[0.25em] text-mist">Photobooks</p>
+        <div class="mt-4 space-y-5">
+          {published && (
+            <article class="space-y-2">
+              <p class="text-xs uppercase tracking-[0.2em] text-mist">Published</p>
+              <h2 class="text-3xl">{published.data.title} <span class="text-xl text-mist">{published.data.year}</span></h2>
+            </article>
+          )}
+          {upcoming && (
+            <article class="space-y-2 border-t border-ink/10 pt-5">
+              <p class="text-xs uppercase tracking-[0.2em] text-mist">Incoming</p>
+              <h2 class="text-3xl">{upcoming.data.title} <span class="text-xl text-mist">{upcoming.data.year}</span></h2>
+            </article>
+          )}
+        </div>
+        <a class="mt-6 inline-flex text-sm text-ink underline-offset-4 hover:underline" href="/books">
+          View all photobooks
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-20 space-y-5">
+    <div class="flex items-end justify-between gap-4">
+      <h2 class="text-4xl">Work</h2>
+      <a class="text-sm text-mist hover:text-ink" href="/gallery">All</a>
+    </div>
+
+    <div class="columns-1 gap-4 sm:columns-2 lg:columns-3">
+      {featured.map((photo, index) => (
+        <figure
+          class="stagger-in mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-ink/10 bg-sand/30 p-2"
+          style={`--stagger-delay: ${index * 110}ms;`}
+        >
+          {photo.data.cloudinaryPublicId && cloudinaryEnabled ? (
+            <img
+              src={cloudinaryUrl(photo.data.cloudinaryPublicId, 1200)}
+              srcset={cloudinarySrcSet(photo.data.cloudinaryPublicId, [560, 900, 1200])}
+              sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
+              alt={photo.data.alt}
+              loading="eager"
+              decoding="async"
+              class="h-auto w-full rounded-xl object-cover transition duration-700 hover:scale-[1.02]"
+            />
+          ) : (
+            photo.data.image && (
+            <Image
+              src={photo.data.image}
+              alt={photo.data.alt}
+              widths={[560, 900, 1200]}
+              sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
+              format="webp"
+              quality={92}
+              loading="eager"
+              class="h-auto w-full rounded-xl object-cover transition duration-700 hover:scale-[1.02]"
+            />
+            )
+          )}
+        </figure>
+      ))}
+    </div>
+  </section>
+</SiteLayout>
