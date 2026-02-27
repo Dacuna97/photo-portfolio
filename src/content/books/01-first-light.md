@@ -1,9 +1,7 @@
 ---
-title: First Light
+title: Da Ghali Nar
 status: published
-year: 2025
-description: A first edition photobook exploring transitional urban light and quiet public spaces.
-publisher: Self-published
-link: https://your-domain.com/books/first-light
+year: 2026
+description: ""
 order: 1
 ---

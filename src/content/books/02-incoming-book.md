@@ -1,7 +1,7 @@
 ---
-title: Between Stations
+title: Coming soon
 status: upcoming
 year: 2026
-description: The next body of work focused on movement, waiting, and peripheral landscapes.
+description: ""
 order: 2
 ---
