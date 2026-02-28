@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: 'Diego Acuña',
+  name: 'Diego Acuna',
   role: 'Photography Portfolio',
   description:
     'Documentary and portrait photography with a calm, minimal visual language.',

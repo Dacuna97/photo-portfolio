@@ -1,0 +1,200 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+
+import { buttonVariants } from '../../../components/ui/button';
+import { siteConfig } from '../../../config/site';
+import { defaultLocale, isLocale, withLocale } from '../../../i18n/config';
+import { getUi } from '../../../i18n/ui';
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import { cloudinarySrcSet, cloudinaryUrl, isCloudinaryEnabled } from '../../../lib/cloudinary';
+
+const lang = Astro.params.lang;
+if (!isLocale(lang)) {
+  return Astro.redirect(withLocale(defaultLocale, '/books'));
+}
+
+const locale = lang;
+const ui = getUi(locale);
+const slug = Astro.params.slug;
+const books = await getCollection('books');
+
+const localeBook = books.find(
+  (entry) => entry.data.locale === locale && entry.data.translationKey === slug
+);
+const fallbackBook = books.find(
+  (entry) => entry.data.locale === defaultLocale && entry.data.translationKey === slug
+);
+const book = localeBook ?? fallbackBook;
+
+if (!book) {
+  const legacySlugBook =
+    books.find(
+      (entry) =>
+        entry.data.locale === locale && (entry.slug === slug || entry.slug.endsWith(`/${slug}`))
+    ) ??
+    books.find(
+      (entry) =>
+        entry.data.locale === defaultLocale &&
+        (entry.slug === slug || entry.slug.endsWith(`/${slug}`))
+    );
+
+  if (legacySlugBook) {
+    return Astro.redirect(withLocale(locale, `/books/${legacySlugBook.data.translationKey}`));
+  }
+
+  return Astro.redirect(withLocale(locale, '/books'));
+}
+
+const { Content } = await book.render();
+
+const cloudinaryEnabled = isCloudinaryEnabled();
+const cloudinaryGallery = cloudinaryEnabled ? book.data.galleryCloudinaryPublicIds : [];
+const hasGallery = book.data.gallery.length > 0 || cloudinaryGallery.length > 0;
+
+const instagramMessage = `Hi Diego, I'm interested in buying your photobook "${book.data.title}".`;
+
+function getInstagramDmUrl(profileUrl: string, message: string) {
+  try {
+    const parsed = new URL(profileUrl);
+    const handle = parsed.pathname.split('/').filter(Boolean)[0];
+
+    if (handle) {
+      return `https://ig.me/m/${handle}?text=${encodeURIComponent(message)}`;
+    }
+  } catch {
+    return profileUrl;
+  }
+
+  return profileUrl;
+}
+
+const instagramDmUrl = getInstagramDmUrl(siteConfig.instagramUrl, instagramMessage);
+---
+
+<SiteLayout
+  title={`${siteConfig.name} | ${book.data.title}`}
+  description={book.data.description || `${book.data.title} ${ui.bookDetail.descriptionSuffix}`}
+  locale={locale}
+>
+  <section class="mt-14 grid gap-8 lg:grid-cols-[1.05fr_1fr]">
+    <article class="space-y-6">
+      <p class="text-xs uppercase tracking-[0.28em] text-mist">{ui.bookDetail.sectionTag}</p>
+      <h1 class="text-5xl sm:text-6xl">{book.data.title}</h1>
+      <p class="text-sm uppercase tracking-[0.18em] text-mist">
+        {book.data.status === 'published' ? ui.bookDetail.published : ui.bookDetail.upcoming} - {book.data.year}
+      </p>
+
+      {book.data.description && (
+        <p class="max-w-prose text-lg leading-relaxed text-ink/85">{book.data.description}</p>
+      )}
+
+      <div class="flex flex-wrap gap-3">
+        <a
+          href={instagramDmUrl}
+          target="_blank"
+          rel="noreferrer"
+          class={buttonVariants({ variant: 'default', size: 'lg' })}
+        >
+          {ui.bookDetail.contactInstagram}
+        </a>
+        <a href={withLocale(locale, '/books')} class={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          {ui.bookDetail.backToBooks}
+        </a>
+      </div>
+
+      {book.data.link && (
+        <a
+          class="inline-flex text-sm text-ink underline-offset-4 hover:underline"
+          href={book.data.link}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {ui.bookDetail.officialBookLink}
+        </a>
+      )}
+    </article>
+
+    <article class="rounded-3xl border border-ink/10 bg-paper/60 p-4 backdrop-blur-sm">
+      {book.data.coverCloudinaryPublicId && cloudinaryEnabled ? (
+        <img
+          src={cloudinaryUrl(book.data.coverCloudinaryPublicId, 1400)}
+          srcset={cloudinarySrcSet(book.data.coverCloudinaryPublicId, [640, 960, 1200, 1400])}
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          alt={`${book.data.title} cover`}
+          loading="eager"
+          decoding="async"
+          class="aspect-[3/4] w-full rounded-2xl border border-ink/10 object-cover"
+        />
+      ) : (
+        book.data.cover && (
+          <Image
+            src={book.data.cover}
+            alt={`${book.data.title} cover`}
+            widths={[640, 960, 1200, 1400]}
+            sizes="(min-width: 1024px) 40vw, 100vw"
+            format="webp"
+            quality={92}
+            loading="eager"
+            class="aspect-[3/4] w-full rounded-2xl border border-ink/10 object-cover"
+          />
+        )
+      )}
+    </article>
+  </section>
+
+  <section class="prose prose-neutral mt-10 max-w-3xl">
+    <Content />
+  </section>
+
+  <section class="mt-16 space-y-5">
+    <div class="flex items-end justify-between">
+      <h2 class="text-4xl">{ui.bookDetail.previewHeading}</h2>
+      <a
+        href={instagramDmUrl}
+        class="text-sm text-mist hover:text-ink"
+        target="_blank"
+        rel="noreferrer"
+      >
+        {ui.bookDetail.askAvailability}
+      </a>
+    </div>
+
+    {hasGallery ? (
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {cloudinaryGallery.map((publicId) => (
+          <figure class="overflow-hidden rounded-2xl border border-ink/10 bg-sand/30 p-2">
+            <img
+              src={cloudinaryUrl(publicId, 1200)}
+              srcset={cloudinarySrcSet(publicId, [560, 900, 1200])}
+              sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
+              alt={`${book.data.title} book detail`}
+              loading="lazy"
+              decoding="async"
+              class="h-full w-full rounded-xl object-cover transition duration-700 hover:scale-[1.02]"
+            />
+          </figure>
+        ))}
+
+        {book.data.gallery.map((image) => (
+          <figure class="overflow-hidden rounded-2xl border border-ink/10 bg-sand/30 p-2">
+            <Image
+              src={image}
+              alt={`${book.data.title} book detail`}
+              widths={[560, 900, 1200]}
+              sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
+              format="webp"
+              quality={90}
+              loading="lazy"
+              class="h-full w-full rounded-xl object-cover transition duration-700 hover:scale-[1.02]"
+            />
+          </figure>
+        ))}
+      </div>
+    ) : (
+      <article class="rounded-2xl border border-dashed border-ink/20 bg-paper/40 p-5">
+        <p class="text-sm text-ink/75">{ui.bookDetail.emptyPreview}</p>
+      </article>
+    )}
+  </section>
+</SiteLayout>

@@ -1,0 +1,21 @@
+---
+import { getCollection } from 'astro:content';
+
+import { defaultLocale, withLocale } from '../../i18n/config';
+
+const requestedSlug = Astro.params.slug ?? '';
+const books = await getCollection('books');
+
+const exactTranslation = books.find(
+  (entry) => entry.data.locale === defaultLocale && entry.data.translationKey === requestedSlug
+);
+const legacySlugMatch = books.find(
+  (entry) =>
+    entry.data.locale === defaultLocale &&
+    (entry.slug === requestedSlug || entry.slug.endsWith(`/${requestedSlug}`))
+);
+
+const targetSlug = exactTranslation?.data.translationKey ?? legacySlugMatch?.data.translationKey ?? requestedSlug;
+
+return Astro.redirect(withLocale(defaultLocale, `/books/${targetSlug}`));
+---

@@ -24,6 +24,8 @@ const books = defineCollection({
   type: 'content',
   schema: ({ image }) =>
     z.object({
+      locale: z.enum(['en', 'es']).default('en'),
+      translationKey: z.string(),
       title: z.string(),
       status: z.enum(['published', 'upcoming']),
       year: z.number(),
@@ -32,6 +34,8 @@ const books = defineCollection({
       link: z.string().url().optional(),
       cover: image().optional(),
       coverCloudinaryPublicId: z.string().optional(),
+      gallery: z.array(image()).default([]),
+      galleryCloudinaryPublicIds: z.array(z.string()).default([]),
       order: z.number().default(0)
     })
 });

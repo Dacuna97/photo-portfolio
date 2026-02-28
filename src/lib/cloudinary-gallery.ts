@@ -6,6 +6,8 @@ type CloudinaryResource = {
   height?: number;
 };
 
+type SupportedLocale = 'en' | 'es';
+
 type CloudinaryResourcesResponse = {
   resources?: CloudinaryResource[];
   next_cursor?: string;
@@ -30,6 +32,37 @@ function toTitleCase(value: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+const folderLabelTranslations: Record<
+  string,
+  {
+    en: string;
+    es: string;
+  }
+> = {
+  egypt: { en: 'Egypt', es: 'Egipto' },
+  morocco: { en: 'Morocco', es: 'Marruecos' },
+  spain: { en: 'Spain', es: 'Espana' },
+  portugal: { en: 'Portugal', es: 'Portugal' },
+  documentary: { en: 'Documentary', es: 'Documental' },
+  portraits: { en: 'Portraits', es: 'Retratos' },
+  portrait: { en: 'Portrait', es: 'Retrato' },
+  street: { en: 'Street', es: 'Calle' },
+  travel: { en: 'Travel', es: 'Viajes' },
+  landscape: { en: 'Landscape', es: 'Paisaje' },
+  nature: { en: 'Nature', es: 'Naturaleza' }
+};
+
+function translatedFolderLabel(name: string, locale: SupportedLocale): string {
+  const normalized = name.trim().toLowerCase();
+  const translated = folderLabelTranslations[normalized];
+
+  if (translated) {
+    return translated[locale];
+  }
+
+  return toTitleCase(name);
 }
 
 function firstFolder(publicId: string): string | null {
@@ -97,7 +130,9 @@ async function fetchAllResources(): Promise<CloudinaryResource[]> {
   return allResources;
 }
 
-export async function getCloudinaryFolderSections(): Promise<CloudinaryFolderSection[]> {
+export async function getCloudinaryFolderSections(
+  locale: SupportedLocale = 'en'
+): Promise<CloudinaryFolderSection[]> {
   const resources = await fetchAllResources();
   const folderMap = new Map<string, CloudinaryFolderImage[]>();
 
@@ -120,8 +155,8 @@ export async function getCloudinaryFolderSections(): Promise<CloudinaryFolderSec
   return [...folderMap.entries()]
     .map(([name, images]) => ({
       name,
-      label: toTitleCase(name),
+      label: translatedFolderLabel(name, locale),
       images: images.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
     }))
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => a.label.localeCompare(b.label, locale));
 }
