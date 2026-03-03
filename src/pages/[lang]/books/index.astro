@@ -1,0 +1,86 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+
+import { buttonVariants } from '../../../components/ui/button';
+import { siteConfig } from '../../../config/site';
+import { defaultLocale, isLocale, withLocale } from '../../../i18n/config';
+import { getUi } from '../../../i18n/ui';
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import { cloudinarySrcSet, cloudinaryUrl, isCloudinaryEnabled } from '../../../lib/cloudinary';
+
+const lang = Astro.params.lang;
+if (!isLocale(lang)) {
+  return Astro.redirect(withLocale(defaultLocale, '/books'));
+}
+
+const locale = lang;
+const ui = getUi(locale);
+
+const allBooks = (await getCollection('books')).sort((a, b) => a.data.order - b.data.order);
+const localizedBooks = allBooks.filter((book) => book.data.locale === locale);
+const books =
+  localizedBooks.length > 0
+    ? localizedBooks
+    : allBooks.filter((book) => book.data.locale === defaultLocale);
+
+const cloudinaryEnabled = isCloudinaryEnabled();
+---
+
+<SiteLayout
+  title={`${siteConfig.name} | ${ui.books.titleSuffix}`}
+  description={ui.books.description}
+  locale={locale}
+>
+  <section class="mt-14 space-y-5">
+    <p class="text-xs uppercase tracking-[0.3em] text-mist">{ui.books.tag}</p>
+    <h1 class="text-5xl sm:text-6xl">{ui.books.heading}</h1>
+  </section>
+
+  <section class="mt-12 grid gap-8 md:grid-cols-2">
+    {books.map((book, index) => (
+      <article
+        class="stagger-in rounded-3xl border border-ink/10 bg-paper/60 p-5 backdrop-blur-sm transition duration-500 hover:-translate-y-1"
+        style={`--stagger-delay: ${index * 120}ms;`}
+      >
+        {book.data.coverCloudinaryPublicId && cloudinaryEnabled ? (
+          <img
+            src={cloudinaryUrl(book.data.coverCloudinaryPublicId, 1200)}
+            srcset={cloudinarySrcSet(book.data.coverCloudinaryPublicId, [560, 900, 1200])}
+            sizes="(min-width: 768px) 44vw, 100vw"
+            alt={`${book.data.title} cover`}
+            loading="lazy"
+            decoding="async"
+            class="aspect-[3/4] w-full rounded-2xl border border-ink/10 object-cover transition duration-700 hover:scale-[1.01]"
+          />
+        ) : (
+          book.data.cover && (
+            <Image
+              src={book.data.cover}
+              alt={`${book.data.title} cover`}
+              width={1200}
+              height={1600}
+              format="webp"
+              quality={92}
+              class="aspect-[3/4] w-full rounded-2xl border border-ink/10 object-cover transition duration-700 hover:scale-[1.01]"
+            />
+          )
+        )}
+
+        <div class="mt-5 space-y-3">
+          <p class="text-xs uppercase tracking-[0.2em] text-mist">
+            {book.data.status === 'published' ? ui.books.published : ui.books.incoming} - {book.data.year}
+          </p>
+          <h2 class="text-4xl">{book.data.title}</h2>
+
+          <a
+            href={withLocale(locale, `/books/${book.data.translationKey}`)}
+            class={buttonVariants({ variant: 'default' })}
+          >
+            {ui.books.viewDetails}
+          </a>
+        </div>
+      </article>
+    ))}
+  </section>
+</SiteLayout>

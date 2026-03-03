@@ -1,16 +1,34 @@
 ---
 import { siteConfig } from '../config/site';
+import {
+  defaultLocale,
+  getLocaleFromPathname,
+  stripLocaleFromPathname,
+  withLocale,
+  type Locale
+} from '../i18n/config';
+import { getUi } from '../i18n/ui';
 import '../styles/global.css';
 
 interface Props {
   title: string;
   description?: string;
+  locale?: Locale;
 }
 
-const { title, description = siteConfig.description } = Astro.props;
+const inferredLocale = getLocaleFromPathname(Astro.url.pathname) ?? defaultLocale;
+const { title, description = siteConfig.description, locale = inferredLocale } = Astro.props as Props;
+const ui = getUi(locale);
+
+const currentPathWithoutLocale = stripLocaleFromPathname(Astro.url.pathname);
+const homeHref = withLocale(locale, '/');
+const galleryHref = withLocale(locale, '/gallery');
+const booksHref = withLocale(locale, '/books');
+const englishHref = withLocale('en', currentPathWithoutLocale);
+const spanishHref = withLocale('es', currentPathWithoutLocale);
 ---
 
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -24,18 +42,39 @@ const { title, description = siteConfig.description } = Astro.props;
     <div class="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 pb-10 pt-6 sm:px-8">
       <header class="reveal border-b border-ink/10 pb-5">
         <nav class="flex flex-wrap items-center justify-between gap-4">
-          <a href="/" class="text-xl font-serif tracking-wide">{siteConfig.name}</a>
+          <a href={homeHref} class="text-xl font-serif tracking-wide">{siteConfig.name}</a>
           <div class="flex items-center gap-2 text-sm">
-            <a class="rounded-full px-4 py-2 hover:bg-ink/5" href="/gallery">Gallery</a>
-            <a class="rounded-full px-4 py-2 hover:bg-ink/5" href="/books">Photobooks</a>
+            <a class="rounded-full px-4 py-2 hover:bg-ink/5" href={galleryHref}>{ui.layout.navGallery}</a>
+            <a class="rounded-full px-4 py-2 hover:bg-ink/5" href={booksHref}>{ui.layout.navPhotobooks}</a>
             <a
               class="rounded-full border border-ink/20 px-4 py-2 hover:bg-ink/5"
               href={siteConfig.instagramUrl}
               target="_blank"
               rel="noreferrer"
             >
-              Instagram
+              {ui.layout.navInstagram}
             </a>
+            <div class="ml-1 inline-flex items-center rounded-full border border-ink/20 p-1">
+              <span class="sr-only">{ui.layout.languageLabel}</span>
+              <a
+                href={englishHref}
+                class:list={[
+                  'rounded-full px-3 py-1 text-xs uppercase tracking-[0.14em]',
+                  locale === 'en' ? 'bg-ink text-white' : 'text-ink hover:bg-ink/5'
+                ]}
+              >
+                EN
+              </a>
+              <a
+                href={spanishHref}
+                class:list={[
+                  'rounded-full px-3 py-1 text-xs uppercase tracking-[0.14em]',
+                  locale === 'es' ? 'bg-ink text-white' : 'text-ink hover:bg-ink/5'
+                ]}
+              >
+                ES
+              </a>
+            </div>
           </div>
         </nav>
       </header>
@@ -46,9 +85,9 @@ const { title, description = siteConfig.description } = Astro.props;
 
       <footer class="mt-20 border-t border-ink/10 pt-6 text-sm text-mist">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p>{siteConfig.name} • {new Date().getFullYear()}</p>
+          <p>{siteConfig.name} - {new Date().getFullYear()}</p>
           <a href={siteConfig.instagramUrl} target="_blank" rel="noreferrer" class="hover:text-ink">
-            Follow on Instagram
+            {ui.layout.followInstagram}
           </a>
         </div>
       </footer>
