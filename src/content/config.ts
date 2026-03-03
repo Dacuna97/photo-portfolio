@@ -10,6 +10,8 @@ const photos = defineCollection({
         description: z.string().optional(),
         image: image().optional(),
         cloudinaryPublicId: z.string().optional(),
+        category: z.string().optional(),
+        orientation: z.enum(['horizontal', 'vertical']).optional(),
         featured: z.boolean().default(false),
         location: z.string().optional(),
         shotAt: z.string().optional(),

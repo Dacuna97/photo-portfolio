@@ -31,6 +31,8 @@ Optional args:
 - `--title "Your title"`
 - `--alt "Accessible description"`
 - `--featured true`
+- `--category "Egypt"`
+- `--orientation "horizontal"` or `--orientation "vertical"`
 - `--location "Santiago"`
 - `--shotAt "2026"`
 - `--order 12`
@@ -40,6 +42,8 @@ Optional args:
 - Upload files to `src/assets/photos/`
 - Add one entry per photo in `src/content/photos/*.md`
 - Or upload to Cloudinary and use `cloudinaryPublicId` in the photo entry.
+- Set `category` to create dedicated collection pages like `/gallery/egypt`.
+- Optional `orientation` (`horizontal`/`vertical`) can force wrapper layout for cloud-hosted images.
 
 ### Photobooks
 - Edit entries in `src/content/books/*.md`

@@ -131,6 +131,13 @@ async function main() {
   const prefix = Number.parseInt(String(args.prefix ?? maxPrefix + 1), 10);
   const location = String(args.location ?? '').trim();
   const shotAt = String(args.shotAt ?? '').trim();
+  const category = String(args.category ?? '').trim();
+  const requestedOrientation = String(args.orientation ?? '').trim().toLowerCase();
+
+  if (requestedOrientation && requestedOrientation !== 'horizontal' && requestedOrientation !== 'vertical') {
+    console.error('Invalid --orientation value. Use "horizontal" or "vertical".');
+    process.exit(1);
+  }
 
   const slugBase = slugify(String(args.slug ?? title));
   let filename = `${String(prefix).padStart(2, '0')}-${slugBase}.md`;
@@ -147,6 +154,8 @@ async function main() {
     `alt: ${yamlString(alt)}`,
     `cloudinaryPublicId: ${yamlString(publicId)}`,
     `featured: ${featured ? 'true' : 'false'}`,
+    ...(category ? [`category: ${yamlString(category)}`] : []),
+    ...(requestedOrientation ? [`orientation: ${yamlString(requestedOrientation)}`] : []),
     ...(location ? [`location: ${yamlString(location)}`] : []),
     ...(shotAt ? [`shotAt: ${yamlString(shotAt)}`] : []),
     `order: ${order}`,
