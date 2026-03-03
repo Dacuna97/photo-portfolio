@@ -1,7 +1,6 @@
 ---
 import { defaultLocale, withLocale } from '../i18n/config';
 
-import BackgroundBeams from '../components/ui/background-beams';
 import Spotlight from '../components/ui/spotlight';
 import TextGenerateEffect from '../components/ui/text-generate-effect';
 import { buttonVariants } from '../components/ui/button';
@@ -32,11 +31,10 @@ const cloudinaryEnabled = isCloudinaryEnabled();
 <SiteLayout title={`${siteConfig.name} | Portfolio`}>
   <section class="reveal relative mt-12 overflow-hidden rounded-3xl border border-ink/10 p-6 md:p-8">
     <Spotlight client:load />
-    <BackgroundBeams />
     <div class="relative z-10 grid gap-10 md:grid-cols-[1.2fr_1fr] md:items-end">
       <div class="space-y-6">
       <p class="text-xs uppercase tracking-[0.28em] text-mist">Portfolio</p>
-      <TextGenerateEffect words="Diego Acuña" className="max-w-3xl text-5xl leading-none sm:text-7xl" />
+      <TextGenerateEffect words={siteConfig.name} className="max-w-3xl text-5xl leading-none sm:text-7xl" />
       <div class="flex flex-wrap gap-3">
         <a class={buttonVariants({ size: 'lg' })} href="/gallery">Gallery</a>
         <a
