@@ -2,7 +2,6 @@
 import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 
-import BackgroundBeams from '../../components/ui/background-beams';
 import Spotlight from '../../components/ui/spotlight';
 import TextGenerateEffect from '../../components/ui/text-generate-effect';
 import { buttonVariants } from '../../components/ui/button';
@@ -12,6 +11,13 @@ import { getUi } from '../../i18n/ui';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { getCloudinaryFolderSections } from '../../lib/cloudinary-gallery';
 import { cloudinarySrcSet, cloudinaryUrl, isCloudinaryEnabled } from '../../lib/cloudinary';
+import {
+  getPhotoCategoryName,
+  getPhotoOrientation,
+  groupPhotosByCategory,
+  slugifyCategory,
+  sortPhotosByOrder
+} from '../../lib/photos';
 
 const lang = Astro.params.lang;
 if (!isLocale(lang)) {
@@ -21,15 +27,9 @@ if (!isLocale(lang)) {
 const locale = lang;
 const ui = getUi(locale);
 
-let photos = [];
-try {
-  photos = (await getCollection('photos')).sort((a, b) => a.data.order - b.data.order);
-} catch {
-  photos = [];
-}
-
+const photos = sortPhotosByOrder(await getCollection('photos'));
 const featuredSource = photos.filter((photo) => photo.data.featured);
-const featured = (featuredSource.length > 0 ? featuredSource : photos).slice(0, 3);
+const featured = (featuredSource.length > 0 ? featuredSource : photos).slice(0, 6);
 
 const allBooks = (await getCollection('books')).sort((a, b) => a.data.order - b.data.order);
 const localizedBooks = allBooks.filter((book) => book.data.locale === locale);
@@ -40,34 +40,41 @@ const books =
 
 const published = books.find((book) => book.data.status === 'published');
 const upcoming = books.find((book) => book.data.status === 'upcoming');
+
 const cloudinaryEnabled = isCloudinaryEnabled();
 const folderSections = cloudinaryEnabled ? await getCloudinaryFolderSections(locale) : [];
-const folderHighlights = folderSections
+
+const cloudinaryCategoryCards = folderSections
   .map((section) => {
-    if (section.images.length === 0) {
+    const cover = section.images[0];
+    if (!cover) {
       return null;
     }
 
-    const primaryIndex = Math.floor(Math.random() * section.images.length);
-    const primaryImage = section.images[primaryIndex];
-    const width = primaryImage.width ?? 0;
-    const height = primaryImage.height ?? 0;
-    const isLandscape = width > 0 && height > 0 ? width >= height : true;
-
-    let secondaryImage = null;
-    if (isLandscape && section.images.length > 1) {
-      const secondaryPool = section.images.filter((_, index) => index !== primaryIndex);
-      secondaryImage = secondaryPool[Math.floor(Math.random() * secondaryPool.length)] ?? null;
-    }
+    const isHorizontal =
+      cover.width && cover.height ? cover.width >= cover.height : true;
 
     return {
-      ...section,
-      primaryImage,
-      secondaryImage,
-      isLandscape
+      slug: slugifyCategory(section.name),
+      label: section.label,
+      count: section.images.length,
+      isHorizontal,
+      coverPublicId: cover.publicId,
+      coverAlt: `${section.label} photo`
     };
   })
   .filter((section): section is NonNullable<typeof section> => section !== null);
+
+const photoCategoryCards = groupPhotosByCategory(photos).map((collection) => ({
+  slug: collection.slug,
+  label: collection.name,
+  count: collection.count,
+  isHorizontal: getPhotoOrientation(collection.cover) === 'horizontal',
+  coverPhoto: collection.cover
+}));
+
+const categoryCards =
+  cloudinaryCategoryCards.length > 0 ? cloudinaryCategoryCards : photoCategoryCards;
 
 const galleryHref = withLocale(locale, '/gallery');
 const booksHref = withLocale(locale, '/books');
@@ -80,7 +87,6 @@ const booksHref = withLocale(locale, '/books');
 >
   <section class="reveal relative mt-12 overflow-hidden rounded-3xl border border-ink/10 p-6 md:p-8">
     <Spotlight client:load />
-    <BackgroundBeams />
     <div class="relative z-10 grid gap-10 md:grid-cols-[1.2fr_1fr] md:items-end">
       <div class="space-y-6">
         <p class="text-xs uppercase tracking-[0.28em] text-mist">{ui.home.heroTag}</p>
@@ -127,98 +133,118 @@ const booksHref = withLocale(locale, '/books');
 
   <section class="mt-20 space-y-5">
     <div class="flex items-end justify-between gap-4">
-      <h2 class="text-4xl">{folderHighlights.length > 0 ? ui.home.categories : ui.home.work}</h2>
+      <h2 class="text-4xl">{ui.home.categories}</h2>
       <a class="text-sm text-mist hover:text-ink" href={galleryHref}>{ui.home.all}</a>
     </div>
 
-    {folderHighlights.length > 0 ? (
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {folderHighlights.map((section, index) => (
-          (() => {
-            const frameClass =
-              section.isLandscape && section.secondaryImage ? 'aspect-[4/5]' : 'aspect-[3/4]';
-
-            return (
-              <figure
-                class="stagger-in overflow-hidden rounded-2xl border border-ink/10 bg-sand/30 p-2"
-                style={`--stagger-delay: ${index * 110}ms;`}
-              >
-                {section.isLandscape && section.secondaryImage ? (
-                  <div class={`grid grid-rows-2 gap-2 overflow-hidden rounded-xl ${frameClass}`}>
+    {categoryCards.length > 0 ? (
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {categoryCards.map((card, index) => (
+          <a
+            href={withLocale(locale, `/gallery/${card.slug}`)}
+            class="stagger-in group overflow-hidden rounded-2xl border border-ink/10 bg-sand/30 p-2"
+            style={`--stagger-delay: ${index * 100}ms;`}
+          >
+            <div class={`overflow-hidden rounded-xl ${card.isHorizontal ? 'aspect-[16/10]' : 'aspect-[4/5]'}`}>
+              {'coverPublicId' in card && card.coverPublicId ? (
+                <img
+                  src={cloudinaryUrl(card.coverPublicId, 1200)}
+                  srcset={cloudinarySrcSet(card.coverPublicId, [560, 900, 1200])}
+                  sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
+                  alt={card.coverAlt}
+                  loading="eager"
+                  decoding="async"
+                  class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.02]"
+                />
+              ) : (
+                'coverPhoto' in card && card.coverPhoto && (
+                  card.coverPhoto.data.cloudinaryPublicId && cloudinaryEnabled ? (
                     <img
-                      src={cloudinaryUrl(section.primaryImage.publicId, 1200)}
-                      srcset={cloudinarySrcSet(section.primaryImage.publicId, [560, 900, 1200])}
+                      src={cloudinaryUrl(card.coverPhoto.data.cloudinaryPublicId, 1200)}
+                      srcset={cloudinarySrcSet(card.coverPhoto.data.cloudinaryPublicId, [560, 900, 1200])}
                       sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
-                      alt={`${section.label} photo`}
+                      alt={card.coverPhoto.data.alt}
                       loading="eager"
                       decoding="async"
-                      class="h-full w-full object-cover transition duration-700 hover:scale-[1.02]"
+                      class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.02]"
                     />
-                    <img
-                      src={cloudinaryUrl(section.secondaryImage.publicId, 1200)}
-                      srcset={cloudinarySrcSet(section.secondaryImage.publicId, [560, 900, 1200])}
-                      sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
-                      alt={`${section.label} photo`}
-                      loading="eager"
-                      decoding="async"
-                      class="h-full w-full object-cover transition duration-700 hover:scale-[1.02]"
-                    />
-                  </div>
-                ) : (
-                  <div class={`overflow-hidden rounded-xl ${frameClass}`}>
-                    <img
-                      src={cloudinaryUrl(section.primaryImage.publicId, 1200)}
-                      srcset={cloudinarySrcSet(section.primaryImage.publicId, [560, 900, 1200])}
-                      sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
-                      alt={`${section.label} photo`}
-                      loading="eager"
-                      decoding="async"
-                      class="h-full w-full object-cover transition duration-700 hover:scale-[1.02]"
-                    />
-                  </div>
-                )}
-                <figcaption class="px-2 pb-1 pt-3 text-sm uppercase tracking-[0.2em] text-mist">
-                  {section.label}
-                </figcaption>
-              </figure>
-            );
-          })()
+                  ) : (
+                    card.coverPhoto.data.image && (
+                      <Image
+                        src={card.coverPhoto.data.image}
+                        alt={card.coverPhoto.data.alt}
+                        widths={[560, 900, 1200]}
+                        sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
+                        format="webp"
+                        quality={92}
+                        loading="eager"
+                        class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.02]"
+                      />
+                    )
+                  )
+                )
+              )}
+            </div>
+            <div class="mt-3 flex items-center justify-between gap-2 text-sm">
+              <p class="truncate text-ink">{card.label}</p>
+              <p class="text-mist">{card.count} {card.count === 1 ? 'photo' : 'photos'}</p>
+            </div>
+          </a>
         ))}
+      </div>
+    ) : featured.length > 0 ? (
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
+        {featured.map((photo, index) => {
+          const orientation = getPhotoOrientation(photo);
+          const categoryName = getPhotoCategoryName(photo);
+          const categorySlug = slugifyCategory(categoryName);
+
+          return (
+            <a
+              href={withLocale(locale, `/gallery/${categorySlug}`)}
+              class={`stagger-in group overflow-hidden rounded-2xl border border-ink/10 bg-sand/30 p-2 ${
+                orientation === 'vertical' ? 'sm:col-span-1 lg:col-span-4' : 'sm:col-span-2 lg:col-span-8'
+              }`}
+              style={`--stagger-delay: ${index * 90}ms;`}
+            >
+              <div class={`overflow-hidden rounded-xl ${orientation === 'vertical' ? 'aspect-[4/5]' : 'aspect-[16/10]'}`}>
+                {photo.data.cloudinaryPublicId && cloudinaryEnabled ? (
+                  <img
+                    src={cloudinaryUrl(photo.data.cloudinaryPublicId, 1400)}
+                    srcset={cloudinarySrcSet(photo.data.cloudinaryPublicId, [560, 900, 1200, 1400])}
+                    sizes="(min-width: 1024px) 50vw, (min-width: 640px) 50vw, 100vw"
+                    alt={photo.data.alt}
+                    loading="eager"
+                    decoding="async"
+                    class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.02]"
+                  />
+                ) : (
+                  photo.data.image && (
+                    <Image
+                      src={photo.data.image}
+                      alt={photo.data.alt}
+                      widths={[560, 900, 1200, 1400]}
+                      sizes="(min-width: 1024px) 50vw, (min-width: 640px) 50vw, 100vw"
+                      format="webp"
+                      quality={92}
+                      loading="eager"
+                      class="h-full w-full object-cover transition duration-700 group-hover:scale-[1.02]"
+                    />
+                  )
+                )}
+              </div>
+              <div class="mt-3 flex items-center justify-between gap-2 text-sm">
+                <p class="truncate text-ink">{photo.data.title}</p>
+                <p class="text-mist">{categoryName}</p>
+              </div>
+            </a>
+          );
+        })}
       </div>
     ) : (
-      <div class="columns-1 gap-4 sm:columns-2 lg:columns-3">
-        {featured.map((photo, index) => (
-          <figure
-            class="stagger-in mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-ink/10 bg-sand/30 p-2"
-            style={`--stagger-delay: ${index * 110}ms;`}
-          >
-            {photo.data.cloudinaryPublicId && cloudinaryEnabled ? (
-              <img
-                src={cloudinaryUrl(photo.data.cloudinaryPublicId, 1200)}
-                srcset={cloudinarySrcSet(photo.data.cloudinaryPublicId, [560, 900, 1200])}
-                sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
-                alt={photo.data.alt}
-                loading="eager"
-                decoding="async"
-                class="h-auto w-full rounded-xl object-cover transition duration-700 hover:scale-[1.02]"
-              />
-            ) : (
-              photo.data.image && (
-                <Image
-                  src={photo.data.image}
-                  alt={photo.data.alt}
-                  widths={[560, 900, 1200]}
-                  sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
-                  format="webp"
-                  quality={92}
-                  loading="eager"
-                  class="h-auto w-full rounded-xl object-cover transition duration-700 hover:scale-[1.02]"
-                />
-              )
-            )}
-          </figure>
-        ))}
-      </div>
+      <article class="rounded-2xl border border-dashed border-ink/20 bg-paper/40 p-5">
+        <p class="text-sm text-ink/75">No photos available yet.</p>
+      </article>
     )}
   </section>
 </SiteLayout>
