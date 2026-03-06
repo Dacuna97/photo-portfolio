@@ -1,5 +1,4 @@
 ---
-import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 
 import { buttonVariants } from '../../../components/ui/button';
@@ -128,14 +127,13 @@ const instagramDmUrl = getInstagramDmUrl(siteConfig.instagramUrl, instagramMessa
         />
       ) : (
         book.data.cover && (
-          <Image
-            src={book.data.cover}
+          <img
+            src={book.data.cover.src}
+            width={book.data.cover.width}
+            height={book.data.cover.height}
             alt={`${book.data.title} cover`}
-            widths={[640, 960, 1200, 1400]}
-            sizes="(min-width: 1024px) 40vw, 100vw"
-            format="webp"
-            quality={92}
             loading="eager"
+            decoding="async"
             class="aspect-[3/4] w-full rounded-2xl border border-ink/10 object-cover"
           />
         )
@@ -178,14 +176,13 @@ const instagramDmUrl = getInstagramDmUrl(siteConfig.instagramUrl, instagramMessa
 
         {book.data.gallery.map((image) => (
           <figure class="overflow-hidden rounded-2xl border border-ink/10 bg-sand/30 p-2">
-            <Image
-              src={image}
+            <img
+              src={image.src}
+              width={image.width}
+              height={image.height}
               alt={`${book.data.title} book detail`}
-              widths={[560, 900, 1200]}
-              sizes="(min-width: 1024px) 31vw, (min-width: 640px) 47vw, 100vw"
-              format="webp"
-              quality={90}
               loading="lazy"
+              decoding="async"
               class="h-full w-full rounded-xl object-cover transition duration-700 hover:scale-[1.02]"
             />
           </figure>

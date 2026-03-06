@@ -1,5 +1,4 @@
 ---
-import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 
 import { buttonVariants } from '../../../components/ui/button';
@@ -55,13 +54,13 @@ const cloudinaryEnabled = isCloudinaryEnabled();
           />
         ) : (
           book.data.cover && (
-            <Image
-              src={book.data.cover}
+            <img
+              src={book.data.cover.src}
+              width={book.data.cover.width}
+              height={book.data.cover.height}
               alt={`${book.data.title} cover`}
-              width={1200}
-              height={1600}
-              format="webp"
-              quality={92}
+              loading="lazy"
+              decoding="async"
               class="aspect-[3/4] w-full rounded-2xl border border-ink/10 object-cover transition duration-700 hover:scale-[1.01]"
             />
           )
