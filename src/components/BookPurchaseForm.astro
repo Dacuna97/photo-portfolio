@@ -1,0 +1,165 @@
+---
+interface Props {
+  bookTitle: string;
+  orderTag: string;
+  heading: string;
+  description: string;
+  nameLabel: string;
+  emailLabel: string;
+  phoneLabel: string;
+  submitLabel: string;
+  hint: string;
+  sendingLabel: string;
+  successMessage: string;
+  errorMessage: string;
+}
+
+const {
+  bookTitle,
+  orderTag,
+  heading,
+  description,
+  nameLabel,
+  emailLabel,
+  phoneLabel,
+  submitLabel,
+  hint,
+  sendingLabel,
+  successMessage,
+  errorMessage
+} = Astro.props;
+---
+
+<section class="mt-12 rounded-3xl border border-ink/10 bg-paper/60 p-6 backdrop-blur-sm">
+  <div class="max-w-3xl space-y-3">
+    <p class="text-xs uppercase tracking-[0.28em] text-mist">{orderTag}</p>
+    <h2 class="text-4xl">{heading}</h2>
+    <p class="text-sm text-ink/75">{description}</p>
+  </div>
+
+  <form
+    class="mt-6 grid gap-4 md:grid-cols-2"
+    data-book-order-form
+    data-book-title={bookTitle}
+    data-sending-label={sendingLabel}
+    data-submit-label={submitLabel}
+    data-success-message={successMessage}
+    data-error-message={errorMessage}
+  >
+    <label class="space-y-2">
+      <span class="block text-sm text-ink/80">{nameLabel}</span>
+      <input
+        type="text"
+        name="name"
+        required
+        class="w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 outline-none transition focus-visible:ring-2 focus-visible:ring-ink/20"
+      />
+    </label>
+
+    <label class="space-y-2">
+      <span class="block text-sm text-ink/80">{emailLabel}</span>
+      <input
+        type="email"
+        name="email"
+        required
+        class="w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 outline-none transition focus-visible:ring-2 focus-visible:ring-ink/20"
+      />
+    </label>
+
+    <label class="space-y-2 md:col-span-2">
+      <span class="block text-sm text-ink/80">{phoneLabel}</span>
+      <input
+        type="tel"
+        name="phone"
+        class="w-full rounded-2xl border border-ink/15 bg-white px-4 py-3 outline-none transition focus-visible:ring-2 focus-visible:ring-ink/20"
+      />
+    </label>
+
+    <div class="flex flex-wrap items-center gap-3 md:col-span-2">
+      <button
+        type="submit"
+        data-book-order-submit
+        class="inline-flex h-11 items-center justify-center rounded-full bg-ink px-7 text-sm font-medium whitespace-nowrap text-paper transition hover:bg-black focus-visible:ring-2 focus-visible:ring-ink/40 outline-none"
+      >
+        {submitLabel}
+      </button>
+      <p class="text-sm text-mist">{hint}</p>
+    </div>
+
+    <p class="text-sm text-ink/75 md:col-span-2" data-book-order-status aria-live="polite"></p>
+  </form>
+</section>
+
+<script is:inline>
+  const script = document.currentScript;
+  const form = script?.previousElementSibling?.querySelector('[data-book-order-form]');
+
+  if (form instanceof HTMLFormElement) {
+    const submitButton = form.querySelector('[data-book-order-submit]');
+    const status = form.querySelector('[data-book-order-status]');
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+
+      if (!form.reportValidity()) {
+        return;
+      }
+
+      const formData = new FormData(form);
+      const bookTitle = form.dataset.bookTitle ?? '';
+      const name = String(formData.get('name') ?? '').trim();
+      const email = String(formData.get('email') ?? '').trim();
+      const phone = String(formData.get('phone') ?? '').trim();
+      const sendingLabel = form.dataset.sendingLabel ?? 'Sending...';
+      const submitLabel = form.dataset.submitLabel ?? 'Send';
+      const successMessage = form.dataset.successMessage ?? 'Request sent.';
+      const errorMessage = form.dataset.errorMessage ?? 'Could not send the request.';
+
+      if (submitButton instanceof HTMLButtonElement) {
+        submitButton.disabled = true;
+        submitButton.textContent = sendingLabel;
+      }
+
+      if (status instanceof HTMLElement) {
+        status.textContent = '';
+      }
+
+      fetch('/api/book-order', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          bookTitle,
+          name,
+          email,
+          phone
+        })
+      })
+        .then(async (response) => {
+          const payload = await response.json().catch(() => null);
+
+          if (!response.ok) {
+            throw new Error(payload?.error ?? errorMessage);
+          }
+
+          form.reset();
+          if (status instanceof HTMLElement) {
+            status.textContent = successMessage;
+          }
+        })
+        .catch((error) => {
+          console.error(error);
+          if (status instanceof HTMLElement) {
+            status.textContent = errorMessage;
+          }
+        })
+        .finally(() => {
+          if (submitButton instanceof HTMLButtonElement) {
+            submitButton.disabled = false;
+            submitButton.textContent = submitLabel;
+          }
+        });
+    });
+  }
+</script>

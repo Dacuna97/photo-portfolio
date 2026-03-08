@@ -1,0 +1,162 @@
+---
+interface Props {
+  closeLabel?: string;
+  hint?: string;
+}
+
+const {
+  closeLabel = 'Close image preview',
+  hint = 'Click outside the image or press Escape to close.'
+} = Astro.props;
+---
+
+<div data-lightbox-root>
+  <dialog class="lightbox-dialog" data-lightbox-dialog aria-label="Image preview">
+    <button
+      type="button"
+      class="lightbox-close"
+      data-lightbox-close
+      aria-label={closeLabel}
+    >
+      Close
+    </button>
+
+    <figure class="lightbox-figure">
+      <img data-lightbox-image class="lightbox-image" alt="" />
+      <figcaption class="lightbox-caption" data-lightbox-caption></figcaption>
+    </figure>
+
+    <p class="lightbox-hint">{hint}</p>
+  </dialog>
+</div>
+
+<script is:inline>
+  const script = document.currentScript;
+  const root = script?.closest('[data-lightbox-root]');
+  const dialog = root?.querySelector('[data-lightbox-dialog]');
+  const image = root?.querySelector('[data-lightbox-image]');
+  const caption = root?.querySelector('[data-lightbox-caption]');
+  const closeButton = root?.querySelector('[data-lightbox-close]');
+
+  if (root instanceof HTMLElement && dialog instanceof HTMLDialogElement && image instanceof HTMLImageElement && caption instanceof HTMLElement) {
+    const openLightbox = (trigger) => {
+      const src = trigger.dataset.lightboxSrc;
+      const alt = trigger.dataset.lightboxAlt ?? '';
+
+      if (!src) {
+        return;
+      }
+
+      image.src = src;
+      image.alt = alt;
+      caption.textContent = alt;
+
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+
+      document.documentElement.classList.add('lightbox-open');
+    };
+
+    const closeLightbox = () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+
+      image.removeAttribute('src');
+      image.alt = '';
+      caption.textContent = '';
+      document.documentElement.classList.remove('lightbox-open');
+    };
+
+    document.addEventListener('click', (event) => {
+      const target = event.target;
+
+      if (!(target instanceof Element)) {
+        return;
+      }
+
+      const trigger = target.closest('[data-lightbox-trigger]');
+      if (!(trigger instanceof HTMLElement)) {
+        return;
+      }
+
+      event.preventDefault();
+      openLightbox(trigger);
+    });
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) {
+        closeLightbox();
+      }
+    });
+
+    dialog.addEventListener('close', closeLightbox);
+    closeButton?.addEventListener('click', closeLightbox);
+  }
+</script>
+
+<style>
+  :global(html.lightbox-open) {
+    overflow: hidden;
+  }
+
+  .lightbox-dialog {
+    max-width: min(92vw, 1400px);
+    width: min(92vw, 1400px);
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .lightbox-dialog::backdrop {
+    background: rgb(17 17 17 / 0.92);
+    backdrop-filter: blur(10px);
+  }
+
+  .lightbox-figure {
+    margin: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .lightbox-image {
+    display: block;
+    max-height: 80vh;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
+    border-radius: 1rem;
+    box-shadow: 0 24px 80px rgb(0 0 0 / 0.35);
+  }
+
+  .lightbox-caption,
+  .lightbox-hint {
+    text-align: center;
+    color: rgb(255 255 255 / 0.88);
+  }
+
+  .lightbox-caption:empty {
+    display: none;
+  }
+
+  .lightbox-hint {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+  }
+
+  .lightbox-close {
+    margin: 0 0 0.75rem auto;
+    display: inline-flex;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    background: rgb(255 255 255 / 0.08);
+    padding: 0.6rem 1rem;
+    color: white;
+    cursor: pointer;
+  }
+
+  .lightbox-close:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+</style>

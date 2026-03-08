@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 
+import Lightbox from '../../../components/Lightbox.astro';
 import { siteConfig } from '../../../config/site';
 import { defaultLocale, isLocale, withLocale } from '../../../i18n/config';
 import { getUi } from '../../../i18n/ui';
@@ -102,7 +103,14 @@ const pageCount = matchedFolder?.images.length ?? matchedPhotoCategory?.count ??
             }`}
             style={`--stagger-delay: ${index * 60}ms;`}
           >
-            <div class={`overflow-hidden rounded-xl ${isHorizontal ? 'aspect-[16/10]' : 'aspect-[4/5]'}`}>
+            <button
+              type="button"
+              class={`block w-full cursor-zoom-in overflow-hidden rounded-xl ${isHorizontal ? 'aspect-[16/10]' : 'aspect-[4/5]'}`}
+              data-lightbox-trigger
+              data-lightbox-src={cloudinaryUrl(image.publicId, 2200)}
+              data-lightbox-alt={`${pageTitle} photo`}
+              aria-label={`Open ${pageTitle} photo`}
+            >
               <img
                 src={cloudinaryUrl(image.publicId, 1400)}
                 srcset={cloudinarySrcSet(image.publicId, [560, 900, 1200, 1400])}
@@ -112,7 +120,7 @@ const pageCount = matchedFolder?.images.length ?? matchedPhotoCategory?.count ??
                 decoding="async"
                 class="h-full w-full object-cover transition duration-700 hover:scale-[1.015]"
               />
-            </div>
+            </button>
           </figure>
         );
       })}
@@ -129,7 +137,14 @@ const pageCount = matchedFolder?.images.length ?? matchedPhotoCategory?.count ??
             }`}
             style={`--stagger-delay: ${index * 60}ms;`}
           >
-            <div class={`overflow-hidden rounded-xl ${orientation === 'vertical' ? 'aspect-[4/5]' : 'aspect-[16/10]'}`}>
+            <button
+              type="button"
+              class={`block w-full cursor-zoom-in overflow-hidden rounded-xl ${orientation === 'vertical' ? 'aspect-[4/5]' : 'aspect-[16/10]'}`}
+              data-lightbox-trigger
+              data-lightbox-src={photo.data.cloudinaryPublicId ? cloudinaryUrl(photo.data.cloudinaryPublicId, 2200) : photo.data.image?.src}
+              data-lightbox-alt={photo.data.alt}
+              aria-label={`Open ${photo.data.title}`}
+            >
               {photo.data.cloudinaryPublicId && cloudinaryEnabled ? (
                 <img
                   src={cloudinaryUrl(photo.data.cloudinaryPublicId, 1400)}
@@ -154,7 +169,7 @@ const pageCount = matchedFolder?.images.length ?? matchedPhotoCategory?.count ??
                   />
                 )
               )}
-            </div>
+            </button>
             <div class="mt-3 flex items-center justify-between gap-3 text-sm">
               <p class="truncate">{photo.data.title}</p>
               <p class="text-mist">{getPhotoCategoryName(photo)}</p>
@@ -164,4 +179,6 @@ const pageCount = matchedFolder?.images.length ?? matchedPhotoCategory?.count ??
       })}
     </section>
   )}
+
+  <Lightbox />
 </SiteLayout>
